@@ -9,10 +9,16 @@ const int ESPERA_RESULTADO = 1500;   // ms que se ve el resultado de una máquin
 TftIO::TftIO(const Compilado& compilado, const std::string& nombre, BarraSuperior& barra)
     : compilado(compilado), nombre(nombre), barra(barra) {}
 
+TftIO::~TftIO() {
+    barra.receptor(nullptr);
+}
+
 void TftIO::iniciar() {
     barra.reiniciar();
+    barra.receptor(this);
     barra.dibujar(nombre);
     programa.cargar(compilado);
+    programa.permitirRecorrer(barra.permiteRecorrer());
     programa.mostrar();
     enMaquina = false;
 }
@@ -20,6 +26,21 @@ void TftIO::iniciar() {
 void TftIO::volverAPrograma() {
     enMaquina = false;
     programa.mostrar();
+}
+
+void TftIO::toqueContenido(int x, int y) {
+    if (enMaquina) return;
+    if (programa.tocaAmpliar(x, y)) {
+        programa.ampliar();
+        barra.redibujar();
+        programa.mostrar();
+    } else {
+        programa.tocarFlechas(x, y);
+    }
+}
+
+void TftIO::controlesCambio() {
+    programa.permitirRecorrer(barra.permiteRecorrer());
 }
 
 void TftIO::terminar(bool correcto, const std::string& error) {

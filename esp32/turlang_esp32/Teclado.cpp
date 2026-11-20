@@ -4,7 +4,7 @@
 
 namespace {
 
-const int MENSAJE_Y = 26;
+const int MENSAJE_Y = CONTENIDO_Y;
 const int CAMPO_X = 4, CAMPO_Y = 44, CAMPO_W = 312, CAMPO_H = 27;
 const size_t MAXIMO = 40;                 // caracteres que se pueden escribir
 const size_t VISIBLES = 25;               // caracteres de tamaño 2 que caben en el campo
@@ -76,7 +76,7 @@ std::string Teclado::leer(const std::string& mensaje, BarraSuperior& barra) {
     texto.clear();
     modo = MINUSCULAS;
 
-    tft.fillRect(0, MENSAJE_Y - 1, ANCHO, ALTO - MENSAJE_Y + 1, COLOR_FONDO);
+    tft.fillRect(0, BARRA_ALTO, ANCHO, ALTO - BARRA_ALTO, COLOR_FONDO);
     escribir(4, MENSAJE_Y + 4, recortar(aAscii(mensaje), 52), COLOR_TEXTO, 1);
     tft.drawRect(CAMPO_X, CAMPO_Y, CAMPO_W, CAMPO_H, COLOR_GRIS);
     dibujarCampo();
@@ -88,7 +88,7 @@ std::string Teclado::leer(const std::string& mensaje, BarraSuperior& barra) {
             delay(10);
             continue;
         }
-        if (barra.atender(x, y, false)) continue;   // Vel y Salir; Pausa no aplica aquí
+        if (barra.atender(x, y, false)) continue;   // Vel y Salir; Pausa y Sig no aplican aquí
 
         int columna = (x - TECLADO_X) / TECLA_W;
         int fila = (y - TECLADO_Y) / FILA_ALTO;

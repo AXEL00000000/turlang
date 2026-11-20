@@ -124,6 +124,25 @@ void boton(int x, int y, int w, int h, const char* texto, uint16_t fondo, int ta
     tft.print(texto);
 }
 
+void botonFlecha(int x, int y, int w, int h, bool arriba) {
+    tft.fillRoundRect(x, y, w, h, 4, COLOR_GRIS_OSCURO);
+    tft.drawRoundRect(x, y, w, h, 4, COLOR_GRIS);
+    int cx = x + w / 2, cy = y + h / 2;
+    if (arriba) {
+        tft.fillTriangle(cx, cy - 5, cx - 7, cy + 4, cx + 7, cy + 4, COLOR_TEXTO);
+    } else {
+        tft.fillTriangle(cx, cy + 5, cx - 7, cy - 4, cx + 7, cy - 4, COLOR_TEXTO);
+    }
+}
+
+void escribirConFondo(int x, int y, const std::string& texto, uint16_t color, uint16_t fondo,
+                      int tamano) {
+    tft.setTextSize(tamano);
+    tft.setTextColor(color, fondo);
+    tft.setCursor(x, y);
+    tft.print(texto.c_str());
+}
+
 void escribir(int x, int y, const std::string& texto, uint16_t color, int tamano) {
     tft.setTextSize(tamano);
     tft.setTextColor(color);

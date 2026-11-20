@@ -15,6 +15,11 @@ extern XPT2046_Touchscreen ts;
 const int ANCHO = 320;
 const int ALTO = 240;
 
+// Barra superior: y = 0 a 23 (la línea gris que la cierra va en y = 23).
+// El contenido de las vistas empieza en y = 26.
+const int BARRA_ALTO = 24;
+const int CONTENIDO_Y = 26;
+
 // Colores (RGB565)
 const uint16_t COLOR_FONDO = ILI9341_BLACK;
 const uint16_t COLOR_TEXTO = ILI9341_WHITE;
@@ -43,8 +48,15 @@ bool tocado(int x, int y, int w, int h, int tx, int ty);
 // Botón con el texto centrado.
 void boton(int x, int y, int w, int h, const char* texto, uint16_t fondo, int tamano);
 
+// Botón con un triángulo hacia arriba o hacia abajo (flechas para recorrer).
+void botonFlecha(int x, int y, int w, int h, bool arriba);
+
 // Texto en la posición dada, con fondo transparente.
 void escribir(int x, int y, const std::string& texto, uint16_t color, int tamano);
+
+// Texto que pinta también su fondo: reemplaza lo anterior sin borrar antes (sin parpadeo).
+void escribirConFondo(int x, int y, const std::string& texto, uint16_t color, uint16_t fondo,
+                      int tamano);
 
 // Solo ASCII: vocales con acento y ñ sin acento; otro carácter fuera de ASCII, '?'.
 std::string aAscii(const std::string& texto);

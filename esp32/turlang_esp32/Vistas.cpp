@@ -4,30 +4,51 @@
 
 namespace {
 
-// Barra superior
-const int BARRA_ALTO = 24;
-const int BOTON_Y = 1, BOTON_H = 22;
-const int PAUSA_X = 128, PAUSA_W = 52;
-const int VEL_X = 184, VEL_W = 84;
+// Barra superior: botones de y = 0 a 21 y la línea gris en y = 23
+const int BOTON_Y = 0, BOTON_H = 22;
+const int NOMBRE_CARACTERES = 14;
+const int SIG_X = 92, SIG_W = 34;
+const int PAUSA_X = 130, PAUSA_W = 52;
+const int VEL_X = 186, VEL_W = 82;
 const int SALIR_X = 272, SALIR_W = 46;
+const int BOTONES_X = 90;                        // desde aquí se borran los botones
 const int REPETIR_X = 184, REPETIR_W = 64;
 const int MENU_X = 252, MENU_W = 66;
 
-// Esperas según la velocidad: Lento, Normal, Rápido
-const char* const NOMBRE_VELOCIDAD[3] = {"Vel: Lento", "Vel: Normal", "Vel: Rapido"};
-const int ESPERA_LINEA[3] = {800, 350, 60};
-const int ESPERA_PASO[3] = {500, 180, 30};
+// Velocidades: Paso (se avanza con Sig), Lento, Normal, Rápido
+const int PASO = 0, VELOCIDADES = 4;
+const char* const NOMBRE_VELOCIDAD[VELOCIDADES] = {"Vel: Paso", "Vel: Lento", "Vel: Normal",
+                                                   "Vel: Rapido"};
+const int ESPERA_LINEA[VELOCIDADES] = {0, 800, 350, 60};
+const int ESPERA_PASO[VELOCIDADES] = {0, 500, 180, 30};
 
-// Vista de programa
-const int CODIGO_X = 0, CODIGO_W = 210, CODIGO_Y = 26;
-const int RENGLON = 12, RENGLONES = 12;          // 12 renglones de 12 px: y 26 a 169
-const int CODIGO_CARACTERES = 30;                // texto desde x = 30
+// Vista de programa: código (todo el ancho), franja de variables y consola
+const int CODIGO_Y = CONTENIDO_Y;
+const int RENGLON = 12, RENGLONES = 10;           // 10 renglones de 12 px: y 26 a 145
+const int CODIGO_TEXTO_X = 30;                   // antes van el número de línea y la flecha
 const int CONTEXTO = 2;
-const int VARS_X = 212, VARS_W = 108, VARS_Y = 26;
-const int VARS_PRIMER_Y = 40, VARS_RENGLON = 11, VARS_RENGLONES = 11;
-const int VARS_CARACTERES = 17;
-const int CONSOLA_Y = 172, CONSOLA_RENGLON = 11, CONSOLA_LINEAS = 6;
+const int FLECHAS_X = 294, FLECHA_W = 26, FLECHA_H = 30;
+const int FLECHA_ARRIBA_Y = CODIGO_Y;
+const int FLECHA_ABAJO_Y = CODIGO_Y + RENGLONES * RENGLON - FLECHA_H;
+const int SALTO_FLECHA = 3;                      // líneas que recorre cada flecha
+
+const int VARS_LINEA_Y = 147;                    // línea gris sobre la franja
+const int VARS_Y = 149, VARS_H = 22;             // y 149 a 170
+const int VARS_TAMANO = 2, VARS_LETRA = 6 * VARS_TAMANO;   // letra de la franja
+const int VARS_TEXTO_Y = VARS_Y + (VARS_H - 8 * VARS_TAMANO) / 2;
+const size_t VARS_NOMBRE_MAX = 10, VARS_VALOR_MAX = 10;
+const int AMPLIAR_X = 250, AMPLIAR_W = 68;
+
+const int CONSOLA_LINEA_Y = 172;                 // línea gris sobre la consola
+const int CONSOLA_Y = 174, CONSOLA_RENGLON = 11, CONSOLA_LINEAS = 6;   // y 174 a 239
 const int CONSOLA_CARACTERES = 53;
+
+// Lista completa de variables (Ampliar)
+const int LISTA_ARRIBA_X = 170, LISTA_ABAJO_X = 214, LISTA_FLECHA_W = 40;
+const int CERRAR_X = 258, CERRAR_W = 60;
+const int LISTA_Y = CONTENIDO_Y + 2, LISTA_RENGLON = 19;
+const int LISTA_RENGLONES = (ALTO - LISTA_Y) / LISTA_RENGLON;   // 11
+const size_t LISTA_CARACTERES = ANCHO / 12 - 1;                 // 25 de tamaño 2
 
 // Vista de máquina
 const int ENCABEZADO_Y = 30;
@@ -55,6 +76,13 @@ bool empiezaCon(const std::string& t, const char* prefijo) {
     return t.compare(0, strlen(prefijo), prefijo) == 0;
 }
 
+// Primera palabra después de la palabra clave (por ejemplo, q0 en "state q0 {").
+std::string palabraTras(const std::string& t, size_t largoClave) {
+    std::string resto = recortarEspacios(t.substr(largoClave));
+    size_t fin = resto.find_first_of(" {");
+    return fin == std::string::npos ? resto : resto.substr(0, fin);
+}
+
 }  // namespace
 
 // ============================================================ barra superior
@@ -62,17 +90,38 @@ bool empiezaCon(const std::string& t, const char* prefijo) {
 void BarraSuperior::reiniciar() {
     pausa = false;
     salir = false;
+    sig = false;
+    fin = false;
+}
+
+void BarraSuperior::receptor(ReceptorToques* r) {
+    receptorToques = r;
 }
 
 void BarraSuperior::dibujar(const std::string& nombrePrograma) {
     nombre = nombrePrograma;
-    tft.fillRect(0, 0, ANCHO, BARRA_ALTO, COLOR_FONDO);
-    escribir(4, 8, recortar(aAscii(nombre), 20), COLOR_TEXTO, 1);
-    tft.drawFastHLine(0, BARRA_ALTO, ANCHO, COLOR_GRIS);
-    dibujarBotones();
+    fin = false;
+    redibujar();
+}
+
+void BarraSuperior::redibujar() {
+    tft.fillRect(0, 0, ANCHO, BARRA_ALTO - 1, COLOR_FONDO);
+    escribir(4, 7, recortar(aAscii(nombre), NOMBRE_CARACTERES), COLOR_TEXTO, 1);
+    tft.drawFastHLine(0, BARRA_ALTO - 1, ANCHO, COLOR_GRIS);
+    if (fin) {
+        boton(REPETIR_X, BOTON_Y, REPETIR_W, BOTON_H, "Repetir", COLOR_AZUL, 1);
+        boton(MENU_X, BOTON_Y, MENU_W, BOTON_H, "Menu", COLOR_AZUL, 1);
+    } else {
+        dibujarBotones();
+    }
 }
 
 void BarraSuperior::dibujarBotones() {
+    if (velocidad == PASO) {
+        boton(SIG_X, BOTON_Y, SIG_W, BOTON_H, "Sig", pausa ? COLOR_GRIS_OSCURO : COLOR_AZUL, 1);
+    } else {
+        tft.fillRect(SIG_X, BOTON_Y, SIG_W, BOTON_H, COLOR_FONDO);
+    }
     boton(PAUSA_X, BOTON_Y, PAUSA_W, BOTON_H, pausa ? "Seguir" : "Pausa",
           pausa ? COLOR_AMBAR_OSCURO : COLOR_GRIS_OSCURO, 1);
     boton(VEL_X, BOTON_Y, VEL_W, BOTON_H, NOMBRE_VELOCIDAD[velocidad], COLOR_GRIS_OSCURO, 1);
@@ -80,26 +129,43 @@ void BarraSuperior::dibujarBotones() {
 }
 
 void BarraSuperior::dibujarFin() {
-    tft.fillRect(PAUSA_X, 0, ANCHO - PAUSA_X, BARRA_ALTO, COLOR_FONDO);
+    fin = true;
+    tft.fillRect(BOTONES_X, 0, ANCHO - BOTONES_X, BARRA_ALTO - 1, COLOR_FONDO);
     boton(REPETIR_X, BOTON_Y, REPETIR_W, BOTON_H, "Repetir", COLOR_AZUL, 1);
     boton(MENU_X, BOTON_Y, MENU_W, BOTON_H, "Menu", COLOR_AZUL, 1);
+    if (receptorToques != nullptr) receptorToques->controlesCambio();
 }
 
-bool BarraSuperior::atender(int x, int y, bool conPausa) {
+bool BarraSuperior::atender(int x, int y, bool conControles) {
     if (y >= BARRA_ALTO) return false;
-    if (tocado(PAUSA_X, BOTON_Y, PAUSA_W, BOTON_H, x, y)) {
-        if (conPausa) {
+    if (fin) return true;
+    bool cambio = false;
+    if (tocado(SIG_X, BOTON_Y, SIG_W, BOTON_H, x, y)) {
+        if (conControles && velocidad == PASO && !pausa) sig = true;
+    } else if (tocado(PAUSA_X, BOTON_Y, PAUSA_W, BOTON_H, x, y)) {
+        if (conControles) {
             pausa = !pausa;
-            dibujarBotones();
+            cambio = true;
         }
     } else if (tocado(VEL_X, BOTON_Y, VEL_W, BOTON_H, x, y)) {
-        velocidad = (velocidad + 1) % 3;
-        dibujarBotones();
+        velocidad = (velocidad + 1) % VELOCIDADES;
+        sig = false;
+        cambio = true;
     } else if (tocado(SALIR_X, BOTON_Y, SALIR_W, BOTON_H, x, y)) {
         salir = true;
         pausa = false;
     }
+    if (cambio) {
+        dibujarBotones();
+        if (receptorToques != nullptr) receptorToques->controlesCambio();
+    }
     return true;
+}
+
+void BarraSuperior::atenderToque(int x, int y) {
+    if (!atender(x, y, true) && receptorToques != nullptr) {
+        receptorToques->toqueContenido(x, y);
+    }
 }
 
 void BarraSuperior::esperar(int ms) {
@@ -107,10 +173,19 @@ void BarraSuperior::esperar(int ms) {
     while (!salir) {
         int x, y;
         if (leerToque(x, y)) {
-            atender(x, y, true);
+            atenderToque(x, y);
         }
         if (salir) return;
-        if (!pausa && (long)(millis() - inicio) >= ms) return;
+        if (!pausa) {
+            if (velocidad == PASO) {
+                if (sig) {
+                    sig = false;
+                    return;
+                }
+            } else if ((long)(millis() - inicio) >= ms) {
+                return;
+            }
+        }
         delay(15);
     }
 }
@@ -120,10 +195,13 @@ void BarraSuperior::revisar() {
     ultimaRevision = millis();
     int x, y;
     if (leerToque(x, y)) {
-        atender(x, y, true);
+        atenderToque(x, y);
     }
-    if (pausa) {
-        esperar(0);   // no regresa hasta Seguir o Salir
+    while (pausa && !salir) {   // no regresa hasta Seguir o Salir
+        if (leerToque(x, y)) {
+            atenderToque(x, y);
+        }
+        delay(15);
     }
 }
 
@@ -133,6 +211,7 @@ bool BarraSuperior::esperarFin() {
         if (leerToque(x, y)) {
             if (tocado(REPETIR_X, BOTON_Y, REPETIR_W, BOTON_H, x, y)) return true;
             if (tocado(MENU_X, BOTON_Y, MENU_W, BOTON_H, x, y)) return false;
+            if (y >= BARRA_ALTO && receptorToques != nullptr) receptorToques->toqueContenido(x, y);
         }
         delay(15);
     }
@@ -140,6 +219,8 @@ bool BarraSuperior::esperarFin() {
 
 int BarraSuperior::esperaLinea() const { return ESPERA_LINEA[velocidad]; }
 int BarraSuperior::esperaPaso() const { return ESPERA_PASO[velocidad]; }
+bool BarraSuperior::modoPaso() const { return velocidad == PASO; }
+bool BarraSuperior::permiteRecorrer() const { return fin || pausa || velocidad == PASO; }
 bool BarraSuperior::salirPedido() const { return salir; }
 
 // ========================================================= vista de programa
@@ -152,7 +233,7 @@ void VistaPrograma::cargar(const Compilado& compilado) {
     nombres.clear();
     valores.clear();
     for (const VariableInfo& v : compilado.variables) {
-        nombres.push_back(v.nombre);
+        nombres.push_back(aAscii(v.nombre));
         valores.push_back("---");
     }
     consola.clear();
@@ -160,6 +241,9 @@ void VistaPrograma::cargar(const Compilado& compilado) {
     actual = 0;
     primera = 1;
     cambiada = -1;
+    ocultas = 0;
+    botonAmpliar = 0;
+    flechas = false;
     visible = false;
 }
 
@@ -169,9 +253,11 @@ std::string VistaPrograma::ultimaLineaConsola() const { return ultimaImpresa; }
 
 void VistaPrograma::mostrar() {
     visible = true;
-    tft.fillRect(0, BARRA_ALTO + 1, ANCHO, ALTO - BARRA_ALTO - 1, COLOR_FONDO);
-    tft.drawFastVLine(CODIGO_W, CODIGO_Y, RENGLONES * RENGLON, COLOR_GRIS);
-    tft.drawFastHLine(0, CONSOLA_Y - 2, ANCHO, COLOR_GRIS);
+    botonAmpliar = 0;
+    tft.fillRect(0, BARRA_ALTO, ANCHO, ALTO - BARRA_ALTO, COLOR_FONDO);
+    tft.drawFastHLine(0, VARS_LINEA_Y, ANCHO, COLOR_GRIS);
+    tft.drawFastHLine(0, CONSOLA_LINEA_Y, ANCHO, COLOR_GRIS);
+    ajustarVentana();
     dibujarCodigo();
     dibujarVariables();
     dibujarConsola();
@@ -183,42 +269,53 @@ void VistaPrograma::ocultar() {
 
 // ---------------------------------------------------------------- código
 
+void VistaPrograma::limitarVentana() {
+    int ultimaPrimera = (int)lineas.size() - RENGLONES + 1;
+    if (primera > ultimaPrimera) primera = ultimaPrimera;
+    if (primera < 1) primera = 1;
+}
+
 // Deja la línea actual visible con CONTEXTO líneas arriba y abajo.
 bool VistaPrograma::ajustarVentana() {
     int anterior = primera;
-    int total = (int)lineas.size();
     if (actual > 0) {
         if (actual - CONTEXTO < primera) primera = actual - CONTEXTO;
         if (actual + CONTEXTO > primera + RENGLONES - 1) primera = actual + CONTEXTO - RENGLONES + 1;
     }
-    int ultimaPrimera = total - RENGLONES + 1;
-    if (primera > ultimaPrimera) primera = ultimaPrimera;
-    if (primera < 1) primera = 1;
+    limitarVentana();
     return primera != anterior;
 }
 
 void VistaPrograma::dibujarCodigo() {
-    ajustarVentana();
     for (int i = 0; i < RENGLONES; ++i) {
         dibujarLineaCodigo(primera + i);
     }
+    if (flechas) dibujarFlechas();
 }
 
 void VistaPrograma::dibujarLineaCodigo(int linea) {
     int fila = linea - primera;
     if (fila < 0 || fila >= RENGLONES) return;
     int y = CODIGO_Y + fila * RENGLON;
+    int ancho = flechas ? FLECHAS_X - 2 : ANCHO;   // con flechas, su columna no se borra
     bool esActual = linea == actual;
-    tft.fillRect(CODIGO_X, y, CODIGO_W, RENGLON, esActual ? COLOR_AMBAR_OSCURO : COLOR_FONDO);
+    tft.fillRect(0, y, ancho, RENGLON, esActual ? COLOR_AMBAR_OSCURO : COLOR_FONDO);
     if (linea < 1 || linea > (int)lineas.size()) return;
 
     char numero[12];
     snprintf(numero, sizeof numero, "%3d", linea);
-    escribir(CODIGO_X + 2, y + 2, numero, COLOR_GRIS, 1);
+    escribir(2, y + 2, numero, COLOR_GRIS, 1);
     if (esActual) {
-        escribir(CODIGO_X + 22, y + 2, ">", COLOR_AMBAR, 1);
+        escribir(22, y + 2, ">", COLOR_AMBAR, 1);
     }
-    escribir(CODIGO_X + 30, y + 2, recortar(lineas[linea - 1], CODIGO_CARACTERES), COLOR_TEXTO, 1);
+    size_t caracteres = (size_t)(ancho - CODIGO_TEXTO_X) / 6;
+    escribir(CODIGO_TEXTO_X, y + 2, recortar(lineas[linea - 1], caracteres), COLOR_TEXTO, 1);
+}
+
+void VistaPrograma::dibujarFlechas() {
+    tft.fillRect(FLECHAS_X - 2, CODIGO_Y, ANCHO - FLECHAS_X + 2, RENGLONES * RENGLON, COLOR_FONDO);
+    botonFlecha(FLECHAS_X, FLECHA_ARRIBA_Y, FLECHA_W, FLECHA_H, true);
+    botonFlecha(FLECHAS_X, FLECHA_ABAJO_Y, FLECHA_W, FLECHA_H, false);
 }
 
 void VistaPrograma::lineaActual(int linea) {
@@ -233,40 +330,159 @@ void VistaPrograma::lineaActual(int linea) {
     }
 }
 
-// ------------------------------------------------------------- variables
+void VistaPrograma::permitirRecorrer(bool permitir) {
+    if (permitir == flechas) return;
+    flechas = permitir;
+    if (visible) dibujarCodigo();   // sin flechas, las líneas vuelven a ocupar todo el ancho
+}
 
-void VistaPrograma::dibujarVariables() {
-    tft.fillRect(VARS_X, VARS_Y, VARS_W, RENGLONES * RENGLON, COLOR_FONDO);
-    escribir(VARS_X + 2, VARS_Y + 2, "Variables", COLOR_GRIS, 1);
-    for (int i = 0; i < (int)nombres.size(); ++i) {
-        dibujarVariable(i);
+void VistaPrograma::tocarFlechas(int x, int y) {
+    if (!flechas || !visible) return;
+    int anterior = primera;
+    if (tocado(FLECHAS_X, FLECHA_ARRIBA_Y, FLECHA_W, FLECHA_H, x, y)) {
+        primera -= SALTO_FLECHA;
+    } else if (tocado(FLECHAS_X, FLECHA_ABAJO_Y, FLECHA_W, FLECHA_H, x, y)) {
+        primera += SALTO_FLECHA;
+    } else {
+        return;
+    }
+    limitarVentana();
+    if (primera != anterior) {
+        for (int i = 0; i < RENGLONES; ++i) dibujarLineaCodigo(primera + i);
     }
 }
 
-void VistaPrograma::dibujarVariable(int indice) {
-    if (indice < 0 || indice >= VARS_RENGLONES || indice >= (int)nombres.size()) return;
-    int y = VARS_PRIMER_Y + indice * VARS_RENGLON;
-    tft.fillRect(VARS_X, y, VARS_W, VARS_RENGLON, COLOR_FONDO);
+// ------------------------------------------------------------- variables
 
-    std::string izquierda = recortar(aAscii(nombres[indice]) + " = ", VARS_CARACTERES - 1);
-    std::string valor = recortar(aAscii(valores[indice]), VARS_CARACTERES - izquierda.size());
-    escribir(VARS_X + 2, y + 1, izquierda, COLOR_TEXTO, 1);
-    escribir(VARS_X + 2 + 6 * (int)izquierda.size(), y + 1, valor,
-             indice == cambiada ? COLOR_AZUL : COLOR_TEXTO, 1);
+// Un renglón: nombre=valor, la que cambió al último primero y en azul. Si no caben
+// todas, al final va el botón "Ampliar +N".
+void VistaPrograma::dibujarVariables() {
+    std::vector<int> orden;
+    if (cambiada >= 0) orden.push_back(cambiada);
+    for (int i = 0; i < (int)nombres.size(); ++i) {
+        if (i != cambiada) orden.push_back(i);
+    }
+    std::vector<std::string> textos;
+    size_t todas = 0;
+    for (int i : orden) {
+        textos.push_back(recortar(nombres[i], VARS_NOMBRE_MAX) + "=" +
+                         recortar(aAscii(valores[i]), VARS_VALOR_MAX));
+        todas += textos.back().size() + (textos.size() > 1 ? 1 : 0);
+    }
+
+    const size_t sinBoton = (size_t)(ANCHO - 4) / VARS_LETRA;
+    const size_t conBoton = (size_t)(AMPLIAR_X - 6) / VARS_LETRA;
+    size_t mostradas = textos.size();
+    if (todas > sinBoton) {
+        mostradas = 0;
+        size_t usado = 0;
+        while (mostradas < textos.size()) {
+            size_t necesita = textos[mostradas].size() + (mostradas > 0 ? 1 : 0);
+            if (usado + necesita > conBoton) break;
+            usado += necesita;
+            ++mostradas;
+        }
+        if (mostradas == 0) {
+            textos[0] = recortar(textos[0], conBoton);
+            mostradas = 1;
+        }
+    }
+    ocultas = (int)(textos.size() - mostradas);
+
+    // Cada texto pinta su propio fondo; después se borra lo que sobra del renglón.
+    int x = 2;
+    for (size_t k = 0; k < mostradas; ++k) {
+        std::string t = (k > 0 ? " " : "") + textos[k];
+        uint16_t color = orden[k] == cambiada ? COLOR_AZUL : COLOR_TEXTO;
+        escribirConFondo(x, VARS_TEXTO_Y, t, color, COLOR_FONDO, VARS_TAMANO);
+        x += VARS_LETRA * (int)t.size();
+    }
+    if (nombres.empty()) {
+        escribir(x, VARS_TEXTO_Y + 4, "(sin variables)", COLOR_GRIS, 1);
+        x += 6 * 15;
+    }
+    int limite = ocultas > 0 ? AMPLIAR_X - 1 : ANCHO;
+    if (x < limite) tft.fillRect(x, VARS_Y, limite - x, VARS_H, COLOR_FONDO);
+
+    if (ocultas > 0 && ocultas != botonAmpliar) {
+        char etiqueta[24];
+        snprintf(etiqueta, sizeof etiqueta, "Ampliar +%d", ocultas);
+        boton(AMPLIAR_X, VARS_Y, AMPLIAR_W, VARS_H, etiqueta, COLOR_GRIS_OSCURO, 1);
+    }
+    botonAmpliar = ocultas;
 }
 
 void VistaPrograma::variableCambio(const std::string& nombre, const std::string& valor) {
+    std::string ascii = aAscii(nombre);
     for (int i = 0; i < (int)nombres.size(); ++i) {
-        if (nombres[i] != nombre) continue;
-        int anterior = cambiada;
+        if (nombres[i] != ascii) continue;
         valores[i] = valor;
         cambiada = i;
-        if (visible) {
-            if (anterior != i) dibujarVariable(anterior);
-            dibujarVariable(i);
-        }
+        if (visible) dibujarVariables();
         return;
     }
+}
+
+bool VistaPrograma::tocaAmpliar(int x, int y) const {
+    return visible && ocultas > 0 && tocado(AMPLIAR_X, VARS_Y, AMPLIAR_W, VARS_H, x, y);
+}
+
+void VistaPrograma::ampliar() {
+    // Renglones de la lista: "nombre = valor" sin recortar; lo que no cabe sigue
+    // en el renglón de abajo, con sangría.
+    std::vector<LineaConsola> renglones;
+    for (int i = 0; i < (int)nombres.size(); ++i) {
+        std::string t = nombres[i] + " = " + aAscii(valores[i]);
+        uint16_t color = i == cambiada ? COLOR_AZUL : COLOR_TEXTO;
+        size_t inicio = 0;
+        size_t ancho = LISTA_CARACTERES;
+        do {
+            renglones.push_back({(inicio > 0 ? "  " : "") + t.substr(inicio, ancho), color});
+            inicio += ancho;
+            ancho = LISTA_CARACTERES - 2;
+        } while (inicio < t.size());
+    }
+    int total = (int)renglones.size();
+    bool conFlechas = total > LISTA_RENGLONES;
+    int desde = 0;
+
+    tft.fillScreen(COLOR_FONDO);
+    escribir(4, 4, "Variables", COLOR_TEXTO, 2);
+    if (conFlechas) {
+        botonFlecha(LISTA_ARRIBA_X, BOTON_Y, LISTA_FLECHA_W, BOTON_H, true);
+        botonFlecha(LISTA_ABAJO_X, BOTON_Y, LISTA_FLECHA_W, BOTON_H, false);
+    }
+    boton(CERRAR_X, BOTON_Y, CERRAR_W, BOTON_H, "Cerrar", COLOR_AZUL, 1);
+    tft.drawFastHLine(0, BARRA_ALTO - 1, ANCHO, COLOR_GRIS);
+
+    bool dibujar = true;
+    while (true) {
+        if (dibujar) {
+            tft.fillRect(0, BARRA_ALTO, ANCHO, ALTO - BARRA_ALTO, COLOR_FONDO);
+            for (int k = 0; k < LISTA_RENGLONES && desde + k < total; ++k) {
+                const LineaConsola& r = renglones[desde + k];
+                escribir(4, LISTA_Y + k * LISTA_RENGLON, r.texto, r.color, 2);
+            }
+            dibujar = false;
+        }
+        int x, y;
+        if (!leerToque(x, y)) {
+            delay(15);
+            continue;
+        }
+        if (tocado(CERRAR_X, BOTON_Y, CERRAR_W, BOTON_H, x, y)) break;
+        if (!conFlechas) continue;
+        int anterior = desde;
+        if (tocado(LISTA_ARRIBA_X, BOTON_Y, LISTA_FLECHA_W, BOTON_H, x, y)) {
+            desde -= LISTA_RENGLONES - 1;
+        } else if (tocado(LISTA_ABAJO_X, BOTON_Y, LISTA_FLECHA_W, BOTON_H, x, y)) {
+            desde += LISTA_RENGLONES - 1;
+        }
+        if (desde > total - LISTA_RENGLONES) desde = total - LISTA_RENGLONES;
+        if (desde < 0) desde = 0;
+        dibujar = desde != anterior;
+    }
+    visible = false;   // quien la llamó vuelve a mostrar la barra y la vista
 }
 
 // --------------------------------------------------------------- consola
@@ -303,10 +519,21 @@ namespace {
 std::string buscarEstado(const std::vector<std::string>& fuente, int linea) {
     for (int i = linea - 1; i >= 0 && i < (int)fuente.size(); --i) {
         std::string t = limpia(fuente[i]);
-        if (!empiezaCon(t, "state")) continue;
-        std::string resto = recortarEspacios(t.substr(5));
-        size_t fin = resto.find_first_of(" {");
-        return fin == std::string::npos ? resto : resto.substr(0, fin);
+        if (empiezaCon(t, "state")) return palabraTras(t, 5);
+    }
+    return "?";
+}
+
+// Estado inicial: el start de la máquina con ese nombre.
+std::string buscarInicial(const std::vector<std::string>& fuente, const std::string& maquina) {
+    bool dentro = false;
+    for (const std::string& linea : fuente) {
+        std::string t = limpia(linea);
+        if (empiezaCon(t, "machine")) {
+            dentro = palabraTras(t, 7) == maquina;
+        } else if (dentro && empiezaCon(t, "start")) {
+            return palabraTras(t, 5);
+        }
     }
     return "?";
 }
@@ -345,13 +572,13 @@ void VistaMaquina::inicio(const std::string& nombreMaquina, const std::string& c
                           int limiteMaquina, const std::vector<std::string>& lineasFuente) {
     fuente = &lineasFuente;
     nombre = aAscii(nombreMaquina);
-    estado = "-";
-    regla.clear();
+    estado = buscarInicial(lineasFuente, nombre);
+    regla = "(estado inicial)";
     limite = limiteMaquina;
     pasos = 0;
     for (int k = 0; k < CASILLAS; ++k) mostrado[k] = SIN_DIBUJAR;
 
-    tft.fillRect(0, BARRA_ALTO + 1, ANCHO, ALTO - BARRA_ALTO - 1, COLOR_FONDO);
+    tft.fillRect(0, BARRA_ALTO, ANCHO, ALTO - BARRA_ALTO, COLOR_FONDO);
     dibujarEncabezado();
     dibujarRegla();
     dibujarCinta(aAscii(cinta), cabezal);
@@ -429,6 +656,10 @@ void VistaMaquina::fin(bool acepto, const std::string& cinta) {
 }
 
 void VistaMaquina::esperarResultado(BarraSuperior& barra, int ms) {
+    if (barra.modoPaso()) {
+        barra.esperar(0);   // hasta Sig
+        return;
+    }
     unsigned long inicio = millis();
     while ((long)(millis() - inicio) < ms) {
         int x, y;

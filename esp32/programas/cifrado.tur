@@ -1,0 +1,175 @@
+// Cifrado Cesar sobre las letras a-z: cifra un mensaje, lo descifra y
+// comprueba que se recupera el original
+machine Cifrar {
+    start q0
+    accept fin
+    state q0 {
+        a -> b, R, q0
+        b -> c, R, q0
+        c -> d, R, q0
+        d -> e, R, q0
+        e -> f, R, q0
+        f -> g, R, q0
+        g -> h, R, q0
+        h -> i, R, q0
+        i -> j, R, q0
+        j -> k, R, q0
+        k -> l, R, q0
+        l -> m, R, q0
+        m -> n, R, q0
+        n -> o, R, q0
+        o -> p, R, q0
+        p -> q, R, q0
+        q -> r, R, q0
+        r -> s, R, q0
+        s -> t, R, q0
+        t -> u, R, q0
+        u -> v, R, q0
+        v -> w, R, q0
+        w -> x, R, q0
+        x -> y, R, q0
+        y -> z, R, q0
+        z -> a, R, q0
+        blank -> blank, S, fin
+    }
+}
+
+machine Descifrar {
+    start q0
+    accept fin
+    state q0 {
+        a -> z, R, q0
+        b -> a, R, q0
+        c -> b, R, q0
+        d -> c, R, q0
+        e -> d, R, q0
+        f -> e, R, q0
+        g -> f, R, q0
+        h -> g, R, q0
+        i -> h, R, q0
+        j -> i, R, q0
+        k -> j, R, q0
+        l -> k, R, q0
+        m -> l, R, q0
+        n -> m, R, q0
+        o -> n, R, q0
+        p -> o, R, q0
+        q -> p, R, q0
+        r -> q, R, q0
+        s -> r, R, q0
+        t -> s, R, q0
+        u -> t, R, q0
+        v -> u, R, q0
+        w -> v, R, q0
+        x -> w, R, q0
+        y -> x, R, q0
+        z -> y, R, q0
+        blank -> blank, S, fin
+    }
+}
+
+// Acepta "x0y" si x y y son iguales. Marca con X cada letra de x, la lleva
+// en el estado hasta y, y la tacha ahi. Solo para las letras de "turlang".
+machine Comparar {
+    start inicio
+    accept iguales
+    state inicio {
+        X -> X, R, inicio
+        t -> X, R, llevaT
+        u -> X, R, llevaU
+        r -> X, R, llevaR
+        l -> X, R, llevaL
+        a -> X, R, llevaA
+        n -> X, R, llevaN
+        g -> X, R, llevaG
+        0 -> 0, R, resto
+    }
+    state llevaT {
+        0 -> 0, R, buscaT
+        * -> *, R, llevaT
+    }
+    state buscaT {
+        X -> X, R, buscaT
+        t -> X, L, regresa
+    }
+    state llevaU {
+        0 -> 0, R, buscaU
+        * -> *, R, llevaU
+    }
+    state buscaU {
+        X -> X, R, buscaU
+        u -> X, L, regresa
+    }
+    state llevaR {
+        0 -> 0, R, buscaR
+        * -> *, R, llevaR
+    }
+    state buscaR {
+        X -> X, R, buscaR
+        r -> X, L, regresa
+    }
+    state llevaL {
+        0 -> 0, R, buscaL
+        * -> *, R, llevaL
+    }
+    state buscaL {
+        X -> X, R, buscaL
+        l -> X, L, regresa
+    }
+    state llevaA {
+        0 -> 0, R, buscaA
+        * -> *, R, llevaA
+    }
+    state buscaA {
+        X -> X, R, buscaA
+        a -> X, L, regresa
+    }
+    state llevaN {
+        0 -> 0, R, buscaN
+        * -> *, R, llevaN
+    }
+    state buscaN {
+        X -> X, R, buscaN
+        n -> X, L, regresa
+    }
+    state llevaG {
+        0 -> 0, R, buscaG
+        * -> *, R, llevaG
+    }
+    state buscaG {
+        X -> X, R, buscaG
+        g -> X, L, regresa
+    }
+    state regresa {
+        * -> *, L, regresa
+        blank -> blank, R, inicio
+    }
+    state resto {
+        X -> X, R, resto
+        blank -> blank, S, iguales
+    }
+}
+
+string mensaje = "turlang";
+int vueltas = 1;      // posiciones que avanza cada letra
+int limite = 500;     // pasos maximos de cada maquina
+string cifrado = mensaje;
+int i = 0;
+while (i < vueltas) {
+    cifrado = output Cifrar(cifrado, limite);
+    i = i + 1;
+}
+print("Cifrado: " + cifrado);
+string descifrado = cifrado;
+i = 0;
+while (i < vueltas) {
+    descifrado = output Descifrar(descifrado, limite);
+    i = i + 1;
+}
+print("Descifrado: " + descifrado);
+bool correcto = run Comparar(mensaje + "0" + descifrado, limite);
+if (correcto) {
+    print("Coincide con el original");
+} else {
+    print("No coincide con el original");
+}
