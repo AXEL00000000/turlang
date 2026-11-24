@@ -93,7 +93,7 @@ que funciona en PowerShell y en Git Bash; en `cmd` usa `.\turlang`.
 ## 5. Uso
 
 ```
-turlang <archivo.tur> [--tokens | --arbol | --tabla | --cuadruplos | --costos | --asm | --esp32]
+turlang <archivo.tur> [--tokens | --arbol | --notaciones | --tabla | --cuadruplos | --costos | --asm | --esp32]
 turlang <archivo.turc>
 ```
 
@@ -104,6 +104,7 @@ Sin argumentos imprime la línea de uso y termina con código 2.
 | `./turlang examples/sumar_uno.tur` | Ejecuta el programa (optimizado) en consola: `aceptada`. |
 | `./turlang examples/sumar_uno.tur --tokens` | Tabla de tokens (`Línea  Col  Tipo  Lexema`) y al final `57 tokens`. |
 | `./turlang examples/sumar_uno.tur --arbol` | Árbol sintáctico, un nodo por línea: `Programa`, `Maquina SumarUno (inicio: q0, acepta: fin)`, ... |
+| `./turlang examples/control.tur --notaciones` | Por cada expresión con operadores: conversión a posfija y a prefija con su pila de operadores, y evaluación de la posfija con la pila semántica (tipos y temporales). |
 | `./turlang examples/sumar_uno.tur --tabla` | Tabla de símbolos: Nombre, Tipo, Valor, Scope, Función, # Args, Dirección. |
 | `./turlang examples/sumar_uno.tur --cuadruplos` | Cuádruplos y tripletas antes de optimizar, técnicas aplicadas y el código después de optimizar. |
 | `./turlang examples/sumar_uno.tur --costos` | Ejecuta el programa y compara el original con el optimizado (tabla Medida / Antes / Después). |

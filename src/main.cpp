@@ -17,6 +17,7 @@
 #include "common/SymbolTable.h"
 #include "common/Token.h"
 #include "frontend/AstPrinter.h"
+#include "frontend/ConvertidorNotaciones.h"
 #include "frontend/Lexer.h"
 #include "frontend/Parser.h"
 #include "frontend/SemanticAnalyzer.h"
@@ -31,7 +32,7 @@
 namespace {
 
 const char* const LINEA_USO =
-    "uso: turlang <archivo.tur> [--tokens | --arbol | --tabla | --cuadruplos | --costos | --asm | --esp32]";
+    "uso: turlang <archivo.tur> [--tokens | --arbol | --notaciones | --tabla | --cuadruplos | --costos | --asm | --esp32]";
 
 bool terminaEn(const std::string& texto, const std::string& sufijo) {
     return texto.size() >= sufijo.size() &&
@@ -39,7 +40,7 @@ bool terminaEn(const std::string& texto, const std::string& sufijo) {
 }
 
 bool esBanderaConocida(const std::string& bandera) {
-    return bandera == "--tokens" || bandera == "--arbol" || bandera == "--tabla" ||
+    return bandera == "--tokens" || bandera == "--arbol" || bandera == "--notaciones" || bandera == "--tabla" ||
            bandera == "--cuadruplos" || bandera == "--costos" || bandera == "--asm" ||
            bandera == "--esp32";
 }
@@ -209,6 +210,11 @@ int main(int argc, char* argv[]) {
 
     if (bandera == "--tabla") {
         tabla.imprimir(std::cout);
+        return 0;
+    }
+    if (bandera == "--notaciones") {
+        ConvertidorNotaciones notaciones(tokens, programa, tabla);
+        notaciones.imprimir(std::cout);
         return 0;
     }
 

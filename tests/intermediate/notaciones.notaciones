@@ -1,0 +1,115 @@
+Expresión 1 (línea 10): 8 - 3 - 2
+
+Conversión a posfija
+Paso  Símbolo leído  Pila de operadores  Salida
+1     8              (vacía)             8
+2     -              -                   8
+3     3              -                   8 3
+4     -              -                   8 3 -
+5     2              -                   8 3 - 2
+6     fin            (vacía)             8 3 - 2 -
+Posfija: 8 3 - 2 -
+
+Conversión a prefija (de derecha a izquierda; al final se invierte la salida)
+Paso  Símbolo leído  Pila de operadores  Salida
+1     2              (vacía)             2
+2     -              -                   2
+3     3              -                   2 3
+4     -              - -                 2 3
+5     8              - -                 2 3 8
+6     fin            (vacía)             2 3 8 - -
+Prefija: - - 8 3 2
+
+Evaluación con la pila semántica
+Paso  Símbolo  Acción                                                                     Pila semántica
+1     8        Se apila la constante con su tipo.                                         [8:int]
+2     3        Se apila la constante con su tipo.                                         [8:int, 3:int]
+3     -        Se desapilan dos operandos, se verifica int - int y se apila el temporal.  [T1:int]
+4     2        Se apila la constante con su tipo.                                         [T1:int, 2:int]
+5     -        Se desapilan dos operandos, se verifica int - int y se apila el temporal.  [T2:int]
+Resultado: T2:int
+
+Expresión 2 (línea 11): 2 * (3 + 4)
+
+Conversión a posfija
+Paso  Símbolo leído  Pila de operadores  Salida
+1     2              (vacía)             2
+2     *              *                   2
+3     (              * (                 2
+4     3              * (                 2 3
+5     +              * ( +               2 3
+6     4              * ( +               2 3 4
+7     )              *                   2 3 4 +
+8     fin            (vacía)             2 3 4 + *
+Posfija: 2 3 4 + *
+
+Conversión a prefija (de derecha a izquierda; al final se invierte la salida)
+Paso  Símbolo leído  Pila de operadores  Salida
+1     )              )
+2     4              )                   4
+3     +              ) +                 4
+4     3              ) +                 4 3
+5     (              (vacía)             4 3 +
+6     *              *                   4 3 +
+7     2              *                   4 3 + 2
+8     fin            (vacía)             4 3 + 2 *
+Prefija: * 2 + 3 4
+
+Evaluación con la pila semántica
+Paso  Símbolo  Acción                                                                     Pila semántica
+1     2        Se apila la constante con su tipo.                                         [2:int]
+2     3        Se apila la constante con su tipo.                                         [2:int, 3:int]
+3     4        Se apila la constante con su tipo.                                         [2:int, 3:int, 4:int]
+4     +        Se desapilan dos operandos, se verifica int + int y se apila el temporal.  [2:int, T1:int]
+5     *        Se desapilan dos operandos, se verifica int * int y se apila el temporal.  [T2:int]
+Resultado: T2:int
+
+Expresión 3 (línea 12): "n = " + 5
+
+Conversión a posfija
+Paso  Símbolo leído  Pila de operadores  Salida
+1     "n = "         (vacía)             "n = "
+2     +              +                   "n = "
+3     5              +                   "n = " 5
+4     fin            (vacía)             "n = " 5 +
+Posfija: "n = " 5 +
+
+Conversión a prefija (de derecha a izquierda; al final se invierte la salida)
+Paso  Símbolo leído  Pila de operadores  Salida
+1     5              (vacía)             5
+2     +              +                   5
+3     "n = "         +                   5 "n = "
+4     fin            (vacía)             5 "n = " +
+Prefija: + "n = " 5
+
+Evaluación con la pila semántica
+Paso  Símbolo  Acción                                                                                                   Pila semántica
+1     "n = "   Se apila la constante con su tipo.                                                                       ["n = ":string]
+2     5        Se apila la constante con su tipo.                                                                       ["n = ":string, 5:int]
+3     +        Se desapilan dos operandos, se verifica string + int y se apila el temporal. int se convierte a string.  [T1:string]
+Resultado: T1:string
+
+Expresión 4 (línea 15): output M(b, 200) + "!"
+
+Conversión a posfija
+Paso  Símbolo leído     Pila de operadores  Salida
+1     output M(b, 200)  (vacía)             output M(b, 200)
+2     +                 +                   output M(b, 200)
+3     "!"               +                   output M(b, 200) "!"
+4     fin               (vacía)             output M(b, 200) "!" +
+Posfija: output M(b, 200) "!" +
+
+Conversión a prefija (de derecha a izquierda; al final se invierte la salida)
+Paso  Símbolo leído     Pila de operadores  Salida
+1     "!"               (vacía)             "!"
+2     +                 +                   "!"
+3     output M(b, 200)  +                   "!" output M(b, 200)
+4     fin               (vacía)             "!" output M(b, 200) +
+Prefija: + output M(b, 200) "!"
+
+Evaluación con la pila semántica
+Paso  Símbolo           Acción                                                                           Pila semántica
+1     output M(b, 200)  Se apila el resultado de la llamada con su tipo.                                 [output M(b, 200):string]
+2     "!"               Se apila la constante con su tipo.                                               [output M(b, 200):string, "!":string]
+3     +                 Se desapilan dos operandos, se verifica string + string y se apila el temporal.  [T1:string]
+Resultado: T1:string

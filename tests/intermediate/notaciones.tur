@@ -1,0 +1,18 @@
+machine M {
+    start q0
+    accept fin
+    state q0 {
+        1 -> 1, R, q0
+        blank -> blank, S, fin
+    }
+}
+
+int a = 8 - 3 - 2;
+int c = 2 * (3 + 4);
+print("n = " + 5);
+string b = "11";
+bool r = run M(b, 200);
+print(output M(b, 200) + "!");
+print(a);
+print(c);
+print(r);

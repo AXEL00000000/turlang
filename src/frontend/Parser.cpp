@@ -352,7 +352,9 @@ std::unique_ptr<Stmt> Parser::sentencia() {
             stmt->lineaNombre = nombre.linea;
             stmt->columnaNombre = nombre.columna;
             esperar(TipoToken::Asignar, "'='");
+            stmt->primerToken = pos;
             stmt->expr = expresion();
+            stmt->finToken = pos;
             esperar(TipoToken::PuntoComa, "';'");
             break;
         }
@@ -363,7 +365,9 @@ std::unique_ptr<Stmt> Parser::sentencia() {
             stmt->columnaNombre = primero.columna;
             avanzar();
             esperar(TipoToken::Asignar, "'='");
+            stmt->primerToken = pos;
             stmt->expr = expresion();
+            stmt->finToken = pos;
             esperar(TipoToken::PuntoComa, "';'");
             break;
         }
@@ -371,7 +375,9 @@ std::unique_ptr<Stmt> Parser::sentencia() {
             stmt->clase = ClaseStmt::If;
             avanzar();
             esperar(TipoToken::ParIzq, "'('");
+            stmt->primerToken = pos;
             stmt->expr = condicion();
+            stmt->finToken = pos;
             esperar(TipoToken::ParDer, "')'");
             stmt->cuerpo = bloque();
             if (coincide(TipoToken::Else)) {
@@ -384,7 +390,9 @@ std::unique_ptr<Stmt> Parser::sentencia() {
             stmt->clase = ClaseStmt::While;
             avanzar();
             esperar(TipoToken::ParIzq, "'('");
+            stmt->primerToken = pos;
             stmt->expr = condicion();
+            stmt->finToken = pos;
             esperar(TipoToken::ParDer, "')'");
             stmt->cuerpo = bloque();
             break;
@@ -393,7 +401,9 @@ std::unique_ptr<Stmt> Parser::sentencia() {
             stmt->clase = ClaseStmt::Print;
             avanzar();
             esperar(TipoToken::ParIzq, "'('");
+            stmt->primerToken = pos;
             stmt->expr = expresion();
+            stmt->finToken = pos;
             esperar(TipoToken::ParDer, "')'");
             esperar(TipoToken::PuntoComa, "';'");
             break;

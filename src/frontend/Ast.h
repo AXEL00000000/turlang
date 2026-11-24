@@ -32,6 +32,8 @@ struct Stmt {
     int lineaNombre = 0;                            // posición del identificador
     int columnaNombre = 0;
     std::unique_ptr<Expr> expr;                     // valor, condición o argumento de print
+    size_t primerToken = 0;                         // tokens de expr: [primerToken, finToken)
+    size_t finToken = 0;
     std::vector<std::unique_ptr<Stmt>> cuerpo;      // bloque de if o de while
     std::vector<std::unique_ptr<Stmt>> cuerpoElse;  // bloque de else
     bool tieneElse = false;

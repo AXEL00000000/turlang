@@ -9,6 +9,7 @@ SRCS     = src/main.cpp \
            src/frontend/Lexer.cpp \
            src/frontend/Parser.cpp \
            src/frontend/AstPrinter.cpp \
+           src/frontend/ConvertidorNotaciones.cpp \
            src/frontend/SemanticAnalyzer.cpp \
            src/ir/IntermediateCodeGenerator.cpp \
            src/ir/Triples.cpp \

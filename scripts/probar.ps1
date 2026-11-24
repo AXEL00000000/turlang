@@ -3,7 +3,8 @@
 # Para cada .tur dentro de tests/:
 #   1. Ejecuta turlang <archivo> (con su .entrada, si existe) y compara la salida y el
 #      codigo con .esperado y .codigo (0 si no existe).
-#   2. Si existe .cuadruplos, compara tambien la salida de --cuadruplos.
+#   2. Si existe .cuadruplos, compara tambien la salida de --cuadruplos; si existe
+#      .notaciones, la de --notaciones.
 #   3. En tests/execution y tests/intermediate genera el .turc con --esp32, lo ejecuta
 #      y lo compara con el mismo .esperado (programa sin optimizar, desde el compilado).
 # Al comparar ignora la diferencia entre \r\n y \n. Termina con codigo 1 si hubo fallas.
@@ -102,6 +103,9 @@ foreach ($archivo in $archivos) {
     # 2. Codigo intermedio.
     if (Test-Path "$base.cuadruplos") {
         Comparar "$relativo --cuadruplos" (Ejecutar @($relativo, '--cuadruplos') '') (LeerTexto "$base.cuadruplos") '0'
+    }
+    if (Test-Path "$base.notaciones") {
+        Comparar "$relativo --notaciones" (Ejecutar @($relativo, '--notaciones') '') (LeerTexto "$base.notaciones") '0'
     }
 
     # 3. El mismo programa desde el compilado .turc (sin optimizar).
