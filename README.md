@@ -297,19 +297,23 @@ make test             (Linux / macOS, con pwsh)
 Compila el traductor y ejecuta `scripts/probar.ps1`, que imprime una línea `OK` o
 `FALLA` por prueba, al final `N pruebas, M fallas`, y termina con código 1 si alguna
 falla. Junto a cada `.tur` va su salida esperada (`.esperado`) y, si hace falta, su
-entrada (`.entrada`), su código de salida (`.codigo`) y su código intermedio
-(`.cuadruplos`).
+entrada (`.entrada`), su código de salida (`.codigo`), su código intermedio
+(`.cuadruplos`) y la salida de `--notaciones` (`.notaciones`).
 
 | Carpeta | Qué cubre |
 |---|---|
 | `tests/lexical` | Errores léxicos: caracteres no reconocidos y cadenas sin cerrar. |
 | `tests/syntax` | Errores sintácticos y la recuperación del Parser. |
 | `tests/semantic` | Variables no declaradas, tipos, reglas y estados duplicados o inexistentes, máquinas duplicadas. |
-| `tests/intermediate` | Optimización (salida de `--cuadruplos`) y ejecución del resultado. |
+| `tests/intermediate` | Optimización (salida de `--cuadruplos`), notaciones y pila semántica (`--notaciones`) y ejecución del resultado. |
 | `tests/execution` | Ejecución de programas completos, con máquinas y con entrada por teclado. |
 
 En `tests/execution` y `tests/intermediate` cada programa se ejecuta también desde su
-`.turc`, para comprobar que el código sin optimizar da la misma salida.
+`.turc`, para comprobar que el código sin optimizar da la misma salida, y como código
+objeto x86: se genera el `.asm`, se ensambla con `scripts\ensamblar.bat`, se ejecuta
+el `.exe` y se compara con el mismo `.esperado` (prueba `<archivo> (asm)`). Si SASM no
+está instalado, esas pruebas se omiten con el aviso `SASM no encontrado: se omiten las
+pruebas de ensamblador`.
 
 ## 11. Estructura del repositorio
 

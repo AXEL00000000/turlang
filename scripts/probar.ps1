@@ -7,6 +7,10 @@
 #      .notaciones, la de --notaciones.
 #   3. En tests/execution y tests/intermediate genera el .turc con --esp32, lo ejecuta
 #      y lo compara con el mismo .esperado (programa sin optimizar, desde el compilado).
+#   4. En esas mismas carpetas genera el .asm con --asm, lo ensambla con
+#      scripts\ensamblar.bat, ejecuta el .exe y lo compara con el mismo .esperado
+#      (prueba "<archivo> (asm)"). Borra el .asm, el .obj y el .exe. Si no se encuentra
+#      SASM, estas pruebas se omiten y no cuentan como falla.
 # Al comparar ignora la diferencia entre \r\n y \n. Termina con codigo 1 si hubo fallas.
 
 $ErrorActionPreference = 'Stop'
@@ -23,10 +27,21 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 $script:pruebas = 0
 $script:fallas = 0
 
+# SASM (NASM y gcc de 32 bits), en la misma carpeta que busca scripts\ensamblar.bat.
+$sasm = if ($env:SASM_DIR) { $env:SASM_DIR } else { 'C:\Program Files (x86)\SASM' }
+$hayEnsamblador = (Test-Path (Join-Path $sasm 'NASM\nasm.exe')) -and
+                  (Test-Path (Join-Path $sasm 'MinGW\bin\gcc.exe'))
+$ensamblar = Join-Path $PSScriptRoot 'ensamblar.bat'
+
 # Ejecuta turlang con los argumentos dados; regresa la salida (UTF-8) y el codigo.
 function Ejecutar([string[]]$argumentos, [string]$entrada) {
+    return EjecutarPrograma $turlang $argumentos $entrada
+}
+
+# Ejecuta un programa cualquiera; regresa la salida (UTF-8) y el codigo.
+function EjecutarPrograma([string]$programa, [string[]]$argumentos, [string]$entrada) {
     $psi = New-Object System.Diagnostics.ProcessStartInfo
-    $psi.FileName = $turlang
+    $psi.FileName = $programa
     $psi.Arguments = ($argumentos | ForEach-Object { '"' + $_ + '"' }) -join ' '
     $psi.WorkingDirectory = $raiz
     $psi.UseShellExecute = $false
@@ -121,8 +136,34 @@ foreach ($archivo in $archivos) {
         }
         Remove-Item -ErrorAction SilentlyContinue (Join-Path $raiz $turc)
     }
+
+    # 4. El mismo programa como codigo objeto x86 (ensamblado y ejecutado).
+    if (($carpeta -eq 'execution' -or $carpeta -eq 'intermediate') -and $hayEnsamblador) {
+        $nombre = "$relativo (asm)"
+        $generado = Ejecutar @($relativo, '--asm') ''
+        $ensamblado = if ($generado.Codigo -eq 0) {
+            EjecutarPrograma 'cmd.exe' @('/c', $ensamblar, "$base.asm") ''
+        } else { $null }
+        if ($generado.Codigo -ne 0) {
+            $script:pruebas++
+            $script:fallas++
+            Write-Output "FALLA  $nombre (--asm termino con codigo $($generado.Codigo))"
+        } elseif ($ensamblado.Codigo -ne 0 -or -not (Test-Path "$base.exe")) {
+            $script:pruebas++
+            $script:fallas++
+            Write-Output "FALLA  $nombre (no se pudo ensamblar: $(($ensamblado.Salida).Trim()))"
+        } else {
+            Comparar $nombre (EjecutarPrograma "$base.exe" @() $entrada) $esperado $codigo
+        }
+        foreach ($extension in '.asm', '.obj', '.exe') {
+            Remove-Item -ErrorAction SilentlyContinue "$base$extension"
+        }
+    }
 }
 
+if (-not $hayEnsamblador) {
+    Write-Output 'SASM no encontrado: se omiten las pruebas de ensamblador'
+}
 Write-Output ''
 Write-Output "$($script:pruebas) pruebas, $($script:fallas) fallas"
 if ($script:fallas -gt 0) { exit 1 }
