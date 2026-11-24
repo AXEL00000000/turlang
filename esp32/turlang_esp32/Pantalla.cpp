@@ -5,19 +5,11 @@
 #include "Hardware.h"
 
 Adafruit_ILI9341 tft(PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_RST);   // bus SPI principal
-XPT2046_Touchscreen ts(PIN_TOUCH_CS, PIN_TOUCH_IRQ);
+Tactil ts(PIN_TOUCH_SCK, PIN_TOUCH_MOSI, PIN_TOUCH_MISO, PIN_TOUCH_CS);   // por software
 
 namespace {
 
-// Segundo bus, para el táctil cuando no comparte los pines de la pantalla.
-// Cuando se agregue la SD, se elige su bus aquí, como en prueba_hardware.
-SPIClass busHSPI(HSPI);
-
 const int PRESION_MINIMA = 300;   // táctil resistivo: hay que presionar firme
-
-bool mismosPines(int sck1, int mosi1, int miso1, int sck2, int mosi2, int miso2) {
-    return sck1 == sck2 && mosi1 == mosi2 && miso1 == miso2;
-}
 
 // Valores crudos de un toque nuevo (promedio de varias lecturas).
 bool leerCrudo(int& crudoX, int& crudoY) {
@@ -32,7 +24,7 @@ bool leerCrudo(int& crudoX, int& crudoY) {
     long sumaX = 0, sumaY = 0;
     int validas = 0;
     for (int i = 0; i < 8; ++i) {
-        TS_Point p = ts.getPoint();
+        PuntoTactil p = ts.getPoint();
         if (p.z >= PRESION_MINIMA) {
             sumaX += p.x;
             sumaY += p.y;
@@ -69,18 +61,11 @@ void iniciarPantalla() {
     digitalWrite(PIN_SD_CS, HIGH);
 
     SPI.begin(PIN_TFT_SCK, PIN_TFT_MISO, PIN_TFT_MOSI);
-    SPIClass* busTactil = &SPI;
-    if (!mismosPines(PIN_TOUCH_SCK, PIN_TOUCH_MOSI, PIN_TOUCH_MISO,
-                     PIN_TFT_SCK, PIN_TFT_MOSI, PIN_TFT_MISO)) {
-        busHSPI.begin(PIN_TOUCH_SCK, PIN_TOUCH_MISO, PIN_TOUCH_MOSI);
-        busTactil = &busHSPI;
-    }
-
     tft.begin();
     tft.setRotation(ROTACION);
     tft.fillScreen(COLOR_FONDO);
 
-    ts.begin(*busTactil);
+    ts.begin();
     ts.setRotation(ROTACION);
 }
 

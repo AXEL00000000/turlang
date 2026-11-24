@@ -107,8 +107,22 @@ FIN
 )TURC"},
     {"binario_teclado", R"TURC(TURC	1
 NOMBRE	binario_teclado.tur
-FUENTE	23
-// Pide un numero binario y le suma uno con una maquina
+FUENTE	38
+// Pide un numero binario, lo valida con una maquina y le suma uno con otra
+machine EsBinario {
+    start q0
+    accept fin
+    state q0 {
+        0 -> 0, R, q1
+        1 -> 1, R, q1
+    }
+    state q1 {
+        0 -> 0, R, q1
+        1 -> 1, R, q1
+        blank -> blank, S, fin
+    }
+}
+
 machine Incrementar {
     start derecha
     accept fin
@@ -126,21 +140,23 @@ machine Incrementar {
 
 print("Escribe un numero binario:");
 string b = input();
-if (run Incrementar(b, 200)) {
-    print(b + " + 1 = " + output Incrementar(b, 200));
+if (run EsBinario(b, 200)) {
+    string r = output Incrementar(b, 200);
+    print(b + " + 1 = " + r);
 } else {
     print("No es un numero binario");
 }
-VARS	1
+VARS	2
 b	string
-MAQUINAS	1
-MAQUINA	Incrementar	47
+r	string
+MAQUINAS	2
+MAQUINA	EsBinario	43
 =	2	Vcadena	-	K
 =	2	E0	-	Vcabezal
 =	2	E0	-	Vpasos
 =	2	Vmaximo	-	Vlimite
 <	5	Vpasos	Vlimite	T1
-if-false	5	T1	-	J47
+if-false	5	T1	-	J43
 +	5	Vpasos	E1	T2
 =	5	T2	-	Vpasos
 =[]	5	K	Vcabezal	T3
@@ -149,59 +165,104 @@ if-false	6	T4	-	J16
 []=	6	S0	Vcabezal	K
 +	6	Vcabezal	E1	T5
 =	6	T5	-	Vcabezal
-jump	6	-	-	J5
+jump	6	-	-	J22
 ==	7	T3	S1	T6
-if-false	7	T6	-	J22
+if-false	7	T6	-	J43
 []=	7	S1	Vcabezal	K
 +	7	Vcabezal	E1	T7
 =	7	T7	-	Vcabezal
-jump	7	-	-	J5
-==	8	T3	Sblank	T8
-if-false	8	T8	-	J47
-[]=	8	Sblank	Vcabezal	K
--	8	Vcabezal	E1	T9
-=	8	T9	-	Vcabezal
-jump	8	-	-	J28
-<	10	Vpasos	Vlimite	T10
-if-false	10	T10	-	J47
-+	10	Vpasos	E1	T11
-=	10	T11	-	Vpasos
-=[]	10	K	Vcabezal	T12
-==	11	T12	S1	T13
+jump	7	-	-	J22
+<	9	Vpasos	Vlimite	T8
+if-false	9	T8	-	J43
++	9	Vpasos	E1	T9
+=	9	T9	-	Vpasos
+=[]	9	K	Vcabezal	T10
+==	10	T10	S0	T11
+if-false	10	T11	-	J33
+[]=	10	S0	Vcabezal	K
++	10	Vcabezal	E1	T12
+=	10	T12	-	Vcabezal
+jump	10	-	-	J22
+==	11	T10	S1	T13
 if-false	11	T13	-	J39
-[]=	11	S0	Vcabezal	K
--	11	Vcabezal	E1	T14
+[]=	11	S1	Vcabezal	K
++	11	Vcabezal	E1	T14
 =	11	T14	-	Vcabezal
-jump	11	-	-	J28
-==	12	T12	S0	T15
+jump	11	-	-	J22
+==	12	T10	Sblank	T15
 if-false	12	T15	-	J43
-[]=	12	S1	Vcabezal	K
+[]=	12	Sblank	Vcabezal	K
 ret	12	Btrue	-	-
-==	13	T12	Sblank	T16
-if-false	13	T16	-	J47
-[]=	13	S1	Vcabezal	K
-ret	13	Btrue	-	-
 ret	2	Bfalse	-	-
-PRINCIPAL	20
-param	17	CEscribe un numero binario:	-	-
-call	17	Fprint	E1	-
-call	18	Finput	E0	T1
-=	18	T1	-	Vb
-param	19	Vb	-	-
-param	19	E200	-	-
-call	19	FIncrementar	E2	T2
-if-false	19	T2	-	J18
-+	20	Vb	C + 1 = 	T3
-param	20	Vb	-	-
-param	20	E200	-	-
-call	20	FIncrementar	E2	T4
-=	20	K	-	T5
-+	20	T3	T5	T6
-param	20	T6	-	-
-call	20	Fprint	E1	-
-jump	19	-	-	J20
-param	22	CNo es un numero binario	-	-
-call	22	Fprint	E1	-
+MAQUINA	Incrementar	47
+=	16	Vcadena	-	K
+=	16	E0	-	Vcabezal
+=	16	E0	-	Vpasos
+=	16	Vmaximo	-	Vlimite
+<	19	Vpasos	Vlimite	T1
+if-false	19	T1	-	J47
++	19	Vpasos	E1	T2
+=	19	T2	-	Vpasos
+=[]	19	K	Vcabezal	T3
+==	20	T3	S0	T4
+if-false	20	T4	-	J16
+[]=	20	S0	Vcabezal	K
++	20	Vcabezal	E1	T5
+=	20	T5	-	Vcabezal
+jump	20	-	-	J5
+==	21	T3	S1	T6
+if-false	21	T6	-	J22
+[]=	21	S1	Vcabezal	K
++	21	Vcabezal	E1	T7
+=	21	T7	-	Vcabezal
+jump	21	-	-	J5
+==	22	T3	Sblank	T8
+if-false	22	T8	-	J47
+[]=	22	Sblank	Vcabezal	K
+-	22	Vcabezal	E1	T9
+=	22	T9	-	Vcabezal
+jump	22	-	-	J28
+<	24	Vpasos	Vlimite	T10
+if-false	24	T10	-	J47
++	24	Vpasos	E1	T11
+=	24	T11	-	Vpasos
+=[]	24	K	Vcabezal	T12
+==	25	T12	S1	T13
+if-false	25	T13	-	J39
+[]=	25	S0	Vcabezal	K
+-	25	Vcabezal	E1	T14
+=	25	T14	-	Vcabezal
+jump	25	-	-	J28
+==	26	T12	S0	T15
+if-false	26	T15	-	J43
+[]=	26	S1	Vcabezal	K
+ret	26	Btrue	-	-
+==	27	T12	Sblank	T16
+if-false	27	T16	-	J47
+[]=	27	S1	Vcabezal	K
+ret	27	Btrue	-	-
+ret	16	Bfalse	-	-
+PRINCIPAL	21
+param	31	CEscribe un numero binario:	-	-
+call	31	Fprint	E1	-
+call	32	Finput	E0	T1
+=	32	T1	-	Vb
+param	33	Vb	-	-
+param	33	E200	-	-
+call	33	FEsBinario	E2	T2
+if-false	33	T2	-	J19
+param	34	Vb	-	-
+param	34	E200	-	-
+call	34	FIncrementar	E2	T3
+=	34	K	-	T4
+=	34	T4	-	Vr
++	35	Vb	C + 1 = 	T5
++	35	T5	Vr	T6
+param	35	T6	-	-
+call	35	Fprint	E1	-
+jump	33	-	-	J21
+param	37	CNo es un numero binario	-	-
+call	37	Fprint	E1	-
 ret	0	-	-	-
 FIN
 )TURC"},

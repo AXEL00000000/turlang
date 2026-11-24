@@ -28,7 +28,7 @@ else
   POWERSHELL = pwsh
 endif
 
-.PHONY: turlang test paquete esp32
+.PHONY: turlang test paquete esp32 sd
 turlang:
 	$(CXX) $(CXXFLAGS) $(SRCS) -o turlang
 
@@ -40,3 +40,6 @@ paquete: turlang
 
 esp32: turlang
 	$(POWERSHELL) -NoProfile -ExecutionPolicy Bypass -File scripts/sincronizar_esp32.ps1
+
+sd: turlang
+	$(POWERSHELL) -NoProfile -ExecutionPolicy Bypass -File scripts/generar_sd.ps1

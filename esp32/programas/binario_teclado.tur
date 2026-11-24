@@ -1,4 +1,18 @@
-// Pide un numero binario y le suma uno con una maquina
+// Pide un numero binario, lo valida con una maquina y le suma uno con otra
+machine EsBinario {
+    start q0
+    accept fin
+    state q0 {
+        0 -> 0, R, q1
+        1 -> 1, R, q1
+    }
+    state q1 {
+        0 -> 0, R, q1
+        1 -> 1, R, q1
+        blank -> blank, S, fin
+    }
+}
+
 machine Incrementar {
     start derecha
     accept fin
@@ -16,8 +30,9 @@ machine Incrementar {
 
 print("Escribe un numero binario:");
 string b = input();
-if (run Incrementar(b, 200)) {
-    print(b + " + 1 = " + output Incrementar(b, 200));
+if (run EsBinario(b, 200)) {
+    string r = output Incrementar(b, 200);
+    print(b + " + 1 = " + r);
 } else {
     print("No es un numero binario");
 }

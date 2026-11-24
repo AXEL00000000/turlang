@@ -23,21 +23,15 @@
 //   SD_CS                22                           22
 //   VCC / LED / GND      5V / 3.3 V / GND             5V / 3.3 V / GND
 //
-// Cómo elige los buses el programa:
-//   - La pantalla usa el bus SPI principal (VSPI) con sus pines SCK, MOSI y MISO.
-//   - Si el táctil tiene los mismos SCK, MOSI y MISO que la pantalla, comparte ese
-//     bus; si son distintos, usa un segundo bus (HSPI) con sus propios pines.
-//   - La SD comparte el bus de la pantalla o el del táctil si sus SCK, MOSI y MISO
-//     coinciden con los de alguno; si no coinciden, usa HSPI solo si el táctil no
-//     lo ocupa.
-//   El ESP32 solo tiene dos buses SPI libres (VSPI y HSPI). En la conexión directa
-//   la pantalla y el táctil ya los ocupan, así que la SD no arranca ("SD no
-//   detectada") hasta que se conecte compartiendo los pines de la pantalla o los
-//   del táctil. En la conexión con protoboard los tres comparten un solo bus.
+// Buses:
+//   - Pantalla: bus SPI principal (VSPI) con sus pines SCK, MOSI y MISO.
+//   - Táctil: SPI por software (bit-bang) en T_CLK, T_DIN, T_OUT y T_CS; no ocupa
+//     ningún bus del ESP32.
+//   - SD: segundo bus (HSPI) con SD_SCK, SD_MOSI, SD_MISO y SD_CS.
+//   Así, en la conexión directa los tres dispositivos funcionan a la vez.
 //
-// Para pasar de "directo" a "protoboard": pon PIN_TFT_MISO = 19 y copia los pines
-// SCK, MOSI y MISO de la pantalla (18, 23, 19) en los del táctil y los de la SD.
-// Los CS, D/C, RESET y T_IRQ no cambian.
+// La columna "protoboard" es la conexión anterior con un solo bus compartido; con
+// el táctil por software ya no hace falta.
 
 // Pantalla ILI9341
 // Módulo -> GPIO: SCK -> 18, SDI(MOSI) -> 23, SDO(MISO) -> sin conectar,
@@ -49,7 +43,7 @@ const int PIN_TFT_CS   = 5;
 const int PIN_TFT_DC   = 16;
 const int PIN_TFT_RST  = 17;
 
-// Táctil XPT2046
+// Táctil XPT2046 (SPI por software)
 // Módulo -> GPIO: T_CLK -> 25, T_DIN -> 26, T_OUT -> 27, T_CS -> 4, T_IRQ -> 21
 const int PIN_TOUCH_SCK  = 25;
 const int PIN_TOUCH_MOSI = 26;
@@ -57,7 +51,7 @@ const int PIN_TOUCH_MISO = 27;
 const int PIN_TOUCH_CS   = 4;
 const int PIN_TOUCH_IRQ  = 21;
 
-// Tarjeta SD (todavía sin conectar)
+// Tarjeta SD (bus HSPI)
 // Módulo -> GPIO: SD_SCK -> 14, SD_MOSI -> 13, SD_MISO -> 33, SD_CS -> 22
 const int PIN_SD_SCK  = 14;
 const int PIN_SD_MOSI = 13;

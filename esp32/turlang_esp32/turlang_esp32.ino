@@ -1,7 +1,7 @@
 // turlang_esp32.ino — prototipo de TurLang en el ESP32
 //
-// Al encender muestra el menú de programas (hoy, los incrustados en Programas.h,
-// generado con mingw32-make esp32). Al elegir uno lo carga, lo ejecuta con la
+// Al encender muestra el menú de programas: los .turc de la raíz de la SD o, si no
+// hay SD o no tiene .turc, los incrustados en Programas.h (mingw32-make esp32). Al elegir uno lo carga, lo ejecuta con la
 // pantalla y al terminar ofrece Repetir o Menu. El Monitor serie (115200) recibe lo
 // mismo que la consola de la pantalla.
 
@@ -34,11 +34,14 @@ void setup() {
     Serial.println();
     Serial.println("TurLang");
     iniciarPantalla();
+    Serial.println(iniciarSD() ? "SD lista" : "SD no detectada: se usan los programas internos");
 }
 
 void loop() {
-    std::vector<ProgramaDisponible> programas = listarProgramas();
-    const ProgramaDisponible& elegido = programas[elegirPrograma(programas)];
+    bool desdeSD = false;
+    std::vector<ProgramaDisponible> programas = listarProgramas(desdeSD);
+    Serial.printf("Menu: %d programas (%s)\n", (int)programas.size(), desdeSD ? "SD" : "Interna");
+    const ProgramaDisponible& elegido = programas[elegirPrograma(programas, desdeSD)];
 
     std::string texto, error;
     Compilado compilado;

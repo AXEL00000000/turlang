@@ -76,7 +76,7 @@ doble clic en `desinstalar.bat`: borra la carpeta y la quita del PATH del usuari
 | Compilar el traductor | g++ con C++17 y make. En Windows, MinGW (por ejemplo WinLibs) con `mingw32-make`. |
 | Ensamblar el `.asm` | SASM (https://dman95.github.io/SASM/), que trae NASM y un gcc de 32 bits. |
 | Correr las pruebas | PowerShell (incluido en Windows; `pwsh` en Linux o macOS). |
-| Cargar el prototipo | Arduino IDE 2 con el núcleo esp32 y las bibliotecas Adafruit ILI9341, Adafruit GFX y XPT2046_Touchscreen. |
+| Cargar el prototipo | Arduino IDE 2 con el núcleo esp32 y las bibliotecas Adafruit ILI9341 y Adafruit GFX (el táctil se lee sin biblioteca; la SD usa la del núcleo esp32). |
 
 ## 4. Compilar el traductor
 
@@ -239,14 +239,37 @@ biblioteca de C, de modo que también se puede ensamblar en Linux con `nasm -f e
 
 ## 9. Llevar un programa al prototipo
 
-El prototipo es una NodeMCU ESP32 con pantalla táctil ILI9341 de 320 × 240. Su
-firmware está en `esp32/turlang_esp32/`. Al encender muestra un menú con los
-programas; al elegir uno lo ejecuta con la flecha en la línea actual, las variables,
-la consola, la cinta de cada máquina y un teclado en pantalla para `input()`. La barra
-superior tiene **Pausa**, **Vel** (Lento, Normal, Rápido) y **Salir**; al terminar,
-**Repetir** o **Menu**. El Monitor serie (115200) recibe lo mismo que la consola.
+El prototipo es una NodeMCU ESP32 con pantalla táctil ILI9341 de 320 × 240 y ranura
+microSD. Su firmware está en `esp32/turlang_esp32/`. Al encender muestra un menú con
+los programas; al elegir uno lo ejecuta con la flecha en la línea actual, las
+variables, la consola, la cinta de cada máquina y un teclado en pantalla para
+`input()`. El Monitor serie (115200) recibe lo mismo que la consola.
 
-Los programas van incrustados en el firmware. Para agregar uno:
+| Control | Qué hace |
+|---|---|
+| **Vel** | Rota Paso → Lento → Normal → Rápido. Empieza en **Paso**: cada línea y cada paso de máquina esperan al botón **Sig**. |
+| **Pausa** / **Seguir** | Detiene y continúa la ejecución. |
+| **Salir** | Termina con `ejecución detenida`. |
+| ▲ ▼ | En pausa, en modo Paso o al terminar, recorren el código. |
+| **Ampliar +N** | Aparece al final de la franja de variables cuando no caben todas; muestra la lista completa hasta **Cerrar**. |
+| **Repetir** / **Menu** | Al terminar el programa. |
+
+La vista de máquina muestra el estado inicial (cinta, cabezal y estado `start`) antes
+del paso 1.
+
+### Programas en la tarjeta SD
+
+1. Corre `mingw32-make sd` (`make sd` en Linux o macOS). Compila cada `.tur` de
+   `esp32/programas/` con `--esp32` y deja los `.turc` en `dist/sd/`.
+2. Copia esos `.turc` a la raíz de una microSD (FAT32) y métela en la ranura.
+
+Al encender, si hay SD con archivos `.turc` en la raíz, el menú los lista (sin la
+extensión) y la barra dice **SD**. Si no hay SD o no tiene `.turc`, usa los programas
+incrustados en el firmware y la barra dice **Interna**. Si un `.turc` está dañado, el
+prototipo muestra el error y regresa al menú. Un `.turc` suelto también se puede
+probar en la computadora con `turlang programa.turc`.
+
+### Programas incrustados (respaldo)
 
 1. Pon el `.tur` en `esp32/programas/`.
 2. Corre `mingw32-make esp32` (`make esp32` en Linux o macOS). Compila el traductor,
@@ -259,13 +282,9 @@ Los programas van incrustados en el firmware. Para agregar uno:
 
 `Programas.h` y `src/runtime/` del sketch se suben al repositorio, así que Arduino
 IDE compila el firmware sin correr el script. Los pines y la calibración del táctil
-están en `esp32/turlang_esp32/Hardware.h`; `esp32/prueba_hardware/` es la prueba de
-pantalla, táctil y SD.
-
-Con `turlang programa.tur --esp32` también se genera el `.turc` suelto, que se puede
-probar en la computadora con `turlang programa.turc`. *Pendiente: leer los `.turc`
-desde una tarjeta SD.* La ranura SD todavía no se usa; el menú lo indica con
-`SD: pendiente`.
+están en `esp32/turlang_esp32/Hardware.h`: la pantalla usa el bus SPI principal, el
+táctil se lee por software y la SD usa el bus HSPI. `esp32/prueba_hardware/` es la
+prueba de pantalla, táctil y SD.
 
 ## 10. Pruebas
 

@@ -1,16 +1,18 @@
 #pragma once
 
 // Pantalla ILI9341 y táctil XPT2046: objetos, colores y funciones básicas.
-// Los pines están en Hardware.h.
+// Los pines están en Hardware.h. La pantalla usa el bus SPI principal (VSPI); el
+// táctil se lee por software en sus propios pines; HSPI queda para la SD.
 
 #include <Arduino.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_ILI9341.h>
-#include <XPT2046_Touchscreen.h>
 #include <string>
 
+#include "Tactil.h"
+
 extern Adafruit_ILI9341 tft;
-extern XPT2046_Touchscreen ts;
+extern Tactil ts;
 
 const int ANCHO = 320;
 const int ALTO = 240;
@@ -30,8 +32,7 @@ const uint16_t COLOR_GRIS = 0x7BEF;           // bordes y textos secundarios
 const uint16_t COLOR_GRIS_OSCURO = 0x2945;    // fondo de botones y teclas
 const uint16_t COLOR_ROJO = ILI9341_RED;      // errores
 
-// Inicia los buses SPI, la pantalla y el táctil. La pantalla usa el bus SPI
-// principal; el táctil lo comparte si tiene sus mismos pines o usa HSPI.
+// Inicia el bus SPI principal, la pantalla y el táctil.
 void iniciarPantalla();
 
 // Un toque nuevo en coordenadas de pantalla. No acepta otro hasta que se suelte.
