@@ -1,0 +1,24 @@
+// Demostracion: una maquina, un ciclo y una decision
+machine SumarUno {
+    start q0
+    accept fin
+    state q0 {
+        1 -> 1, R, q0
+        blank -> 1, S, fin
+    }
+}
+
+string cinta = "11";
+int i = 0;
+int total = 0;
+while (i < 3) {
+    cinta = output SumarUno(cinta, 100);
+    total = total + 2 * 5;
+    i = i + 1;
+}
+print("cinta: " + cinta);
+if (total > 20) {
+    print("total = " + total);
+} else {
+    print("total pequeno");
+}

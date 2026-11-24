@@ -315,22 +315,37 @@ el `.exe` y se compara con el mismo `.esperado` (prueba `<archivo> (asm)`). Si S
 está instalado, esas pruebas se omiten con el aviso `SASM no encontrado: se omiten las
 pruebas de ensamblador`.
 
-## 11. Estructura del repositorio
+## 11. Demostración
+
+```
+powershell -ExecutionPolicy Bypass -File scripts/demo.ps1 [archivo.tur]
+```
+
+Recorre las fases del traductor sobre un programa (por omisión `examples/demo.tur`)
+y espera Enter entre una y otra: programa fuente con números de línea, `--tokens`,
+`--arbol`, `--tabla`, `--notaciones`, `--cuadruplos`, `--costos`, las primeras 60
+líneas del `.asm` y, por último, ensambla y ejecuta el `.exe` (necesita SASM) junto a
+la salida del intérprete para compararlas. Al terminar borra el `.asm`, el `.obj` y el
+`.exe`.
+
+## 12. Estructura del repositorio
 
 ```
 src/main.cpp        línea de comandos
 src/common/         tokens, errores, tabla de símbolos, tablas de texto, entrada y salida de consola
-src/frontend/       Lexer, árbol sintáctico, Parser y análisis semántico
+src/frontend/       Lexer, árbol sintáctico, Parser, análisis semántico y notaciones
 src/ir/             código intermedio, tripletas, optimizador, costos e impresión
 src/backend/        generador de ensamblador x86
 src/runtime/        cuádruplos, intérprete, simulador de máquinas y .turc (también para el ESP32)
 scripts/            ensamblar.bat (NASM + gcc de 32 bits), probar.ps1 (pruebas),
-                    instalar y desinstalar (.bat y .ps1), paquete.ps1 (arma el zip) y
-                    sincronizar_esp32.ps1 (prepara el firmware)
-dist/               turlang-windows.zip, generado con mingw32-make paquete (no se sube)
+                    demo.ps1 (demostración), instalar y desinstalar (.bat y .ps1),
+                    paquete.ps1 (arma el zip), sincronizar_esp32.ps1 (prepara el
+                    firmware) y generar_sd.ps1 (los .turc para la SD)
+dist/               turlang-windows.zip (mingw32-make paquete) y sd/ (mingw32-make sd);
+                    no se sube
 tests/              pruebas automáticas por fase
 examples/           programas .tur de ejemplo
 esp32/turlang_esp32/  firmware del prototipo (sketch de Arduino)
-esp32/programas/    programas .tur que se incrustan en el firmware
+esp32/programas/    programas .tur del prototipo (incrustados y para la SD)
 esp32/prueba_hardware/  prueba de pantalla, táctil y SD
 ```
