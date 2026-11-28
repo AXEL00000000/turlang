@@ -1,0 +1,77 @@
+machine Cifrar {
+    start q0
+    accept fin
+    state q0 {
+        a -> b, R, q0
+        b -> c, R, q0
+        c -> d, R, q0
+        d -> e, R, q0
+        e -> f, R, q0
+        f -> g, R, q0
+        g -> h, R, q0
+        h -> i, R, q0
+        i -> j, R, q0
+        j -> k, R, q0
+        k -> l, R, q0
+        l -> m, R, q0
+        m -> n, R, q0
+        n -> o, R, q0
+        o -> p, R, q0
+        p -> q, R, q0
+        q -> r, R, q0
+        r -> s, R, q0
+        s -> t, R, q0
+        t -> u, R, q0
+        u -> v, R, q0
+        v -> w, R, q0
+        w -> x, R, q0
+        x -> y, R, q0
+        y -> z, R, q0
+        z -> a, R, q0
+        blank -> blank, S, fin 
+   
+}
+}
+
+
+machine Descifrar {
+    start q0
+    accept fin
+    state q0 {
+        a -> z, R, q0
+        b -> a, R, q0
+        c -> b, R, q0
+        d -> c, R, q0
+        e -> d, R, q0
+        f -> e, R, q0
+        g -> f, R, q0
+        h -> g, R, q0
+        i -> h, R, q0
+        j -> i, R, q0
+        k -> j, R, q0
+        l -> k, R, q0
+        m -> l, R, q0
+        n -> m, R, q0
+        o -> n, R, q0
+        p -> o, R, q0
+        q -> p, R, q0
+        r -> q, R, q0
+        s -> r, R, q0
+        t -> s, R, q0
+        u -> t, R, q0
+        v -> u, R, q0
+        w -> v, R, q0
+        x -> w, R, q0
+        y -> x, R, q0
+        z -> y, R, q0
+        blank -> blank, S, fin 
+    }
+}
+
+print("Escribe");
+string entrada= input();
+print(output Cifrar(entrada, 100));
+print("Descifrar");
+string entrada2= input();
+print(output Descifrar(entrada2, 100));
+
